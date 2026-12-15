@@ -1,25 +1,31 @@
 "use client";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export default function ThankYouContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
+  const [verified, setVerified] = useState(false);
 
   useEffect(() => {
     if (!sessionId) {
       router.replace("/");
       return;
     }
-    const timer = setTimeout(() => {
-      router.push("/");
-    }, 5000);
-    return () => clearTimeout(timer);
+    let active = true;
+    fetch(`/api/checkout-session/verify?session_id=${encodeURIComponent(sessionId)}`)
+      .then((response) => response.json())
+      .then((data) => {
+        if (!active || !data.paid) return router.replace("/buy-me-a-coffee");
+        setVerified(true);
+      })
+      .catch(() => router.replace("/buy-me-a-coffee"));
+    return () => { active = false; };
   }, [router, sessionId]);
 
-  if (!sessionId) return null;
+  if (!sessionId || !verified) return null;
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-black p-4">

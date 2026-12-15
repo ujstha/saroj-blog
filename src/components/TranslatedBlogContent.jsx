@@ -20,7 +20,12 @@ const SEPARATOR = " ||| ";
  * The ListenButton is integrated here so it can receive translated text for audio.
  * Caches translations in localStorage.
  */
-export const TranslatedBlogContent = ({ content, slug, title: originalTitle, showListenButton = false }) => {
+export const TranslatedBlogContent = ({
+  content,
+  slug,
+  title: originalTitle,
+  showListenButton = false,
+}) => {
   const { language, mounted } = useLanguage();
   const [translatedBlocks, setTranslatedBlocks] = useState(null);
   const [translatedPlainText, setTranslatedPlainText] = useState(null);
@@ -30,7 +35,7 @@ export const TranslatedBlogContent = ({ content, slug, title: originalTitle, sho
 
   const getCacheKey = useCallback(
     (type) => `translation_${slug}_${language}_${type}`,
-    [slug, language]
+    [slug, language],
   );
 
   useEffect(() => {
@@ -50,8 +55,15 @@ export const TranslatedBlogContent = ({ content, slug, title: originalTitle, sho
 
     if (cachedContent) {
       try {
-        setTranslatedBlocks(JSON.parse(cachedContent));
-        if (cachedPlainText) setTranslatedPlainText(cachedPlainText);
+        const cachedBlocks = JSON.parse(cachedContent);
+        setTranslatedBlocks(cachedBlocks);
+        setTranslatedPlainText(
+          cachedPlainText ||
+            cachedBlocks
+              .map((block) => block.translatedText)
+              .filter((text) => text?.trim())
+              .join(". "),
+        );
         return;
       } catch {
         // Cache corrupted, re-translate
@@ -73,7 +85,9 @@ export const TranslatedBlogContent = ({ content, slug, title: originalTitle, sho
     try {
       const textBlocks = portableTextToBlocks(content);
 
-      const blocksToTranslate = textBlocks.filter((block) => block.text.trim().length > 0);
+      const blocksToTranslate = textBlocks.filter(
+        (block) => block.text.trim().length > 0,
+      );
 
       // Combine title + all non-empty blocks into ONE string separated by |||
       const allTexts = [originalTitle, ...blocksToTranslate.map((b) => b.text)];
@@ -99,7 +113,9 @@ export const TranslatedBlogContent = ({ content, slug, title: originalTitle, sho
       }
 
       // Split translated text back into parts (first part is title, rest are blocks)
-      const translatedParts = data.translatedText.split(SEPARATOR);
+      const translatedParts = data.translatedText
+        .replaceAll("\n\n", SEPARATOR)
+        .split(SEPARATOR);
       let translateIndex = 0;
 
       const translated = textBlocks.map((block) => {
@@ -114,7 +130,7 @@ export const TranslatedBlogContent = ({ content, slug, title: originalTitle, sho
         return {
           ...block,
           translatedText: cleanEmDashes(
-            translatedText !== undefined ? translatedText : block.text
+            translatedText !== undefined ? translatedText : block.text,
           ),
         };
       });
@@ -218,14 +234,22 @@ export const TranslatedBlogContent = ({ content, slug, title: originalTitle, sho
 
 function getBlockTag(style) {
   switch (style) {
-    case "h1": return "h1";
-    case "h2": return "h2";
-    case "h3": return "h3";
-    case "h4": return "h4";
-    case "h5": return "h5";
-    case "h6": return "h6";
-    case "blockquote": return "blockquote";
-    default: return "p";
+    case "h1":
+      return "h1";
+    case "h2":
+      return "h2";
+    case "h3":
+      return "h3";
+    case "h4":
+      return "h4";
+    case "h5":
+      return "h5";
+    case "h6":
+      return "h6";
+    case "blockquote":
+      return "blockquote";
+    default:
+      return "p";
   }
 }
 
@@ -259,8 +283,19 @@ function LoadingSpinner() {
       fill="none"
       viewBox="0 0 24 24"
     >
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+      />
     </svg>
   );
 }

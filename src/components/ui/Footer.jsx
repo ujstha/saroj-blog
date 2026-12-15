@@ -1,6 +1,6 @@
 import { headingFont } from "@/app/fonts";
 import { T } from "@/components/T";
-import { Container, Logo, SocialButtons } from ".";
+import { Container, FooterCoffeeLink, Logo, SocialButtons } from ".";
 
 const profileLinks = [
   { label: "Engineering", href: "https://sbartaula.github.io/" },
@@ -54,6 +54,7 @@ export const Footer = () => {
               </a>
             ))}
           </nav>
+          <FooterCoffeeLink className="mt-4 inline-flex text-sm font-semibold tracking-[0.14em] text-primary underline-offset-4 transition hover:text-accent1 hover:underline" />
           <span
             aria-disabled="true"
             title="Milky Way Market is temporarily unavailable"

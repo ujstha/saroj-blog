@@ -1,16 +1,18 @@
 import {
-    BlogSection,
-    FavoritesSection,
-    HeroSection,
-    SubscribeSection,
+  BlogSection,
+  FavoritesSection,
+  HeroSection,
+  SelectedWorkSection,
+  SubscribeSection,
 } from "@/components/section";
 
 const Home = () => {
   return (
     <>
       <HeroSection />
-      <FavoritesSection />
       <BlogSection />
+      <SelectedWorkSection />
+      <FavoritesSection />
       <SubscribeSection />
     </>
   );

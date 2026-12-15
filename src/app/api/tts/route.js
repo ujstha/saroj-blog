@@ -36,15 +36,23 @@ const VOICE_MAP = {
   ne: "ne-NP-HemkalaNeural", // Natural female Nepali voice
 };
 
+const FALLBACK_VOICE = "en-US-AriaNeural";
+
 // Limit text length to prevent abuse (roughly 15-20 min of audio)
 const MAX_TEXT_LENGTH = 15000;
 
 export async function POST(req) {
   try {
     // Rate limit check
-    const ip = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown';
+    const ip =
+      req.headers.get("x-forwarded-for") ||
+      req.headers.get("x-real-ip") ||
+      "unknown";
     if (!checkRateLimit(ip)) {
-      return Response.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 });
+      return Response.json(
+        { error: "Too many requests. Please wait a moment." },
+        { status: 429 },
+      );
     }
 
     const { text, language = "en" } = await req.json();
@@ -60,25 +68,39 @@ export async function POST(req) {
       return Response.json({ error: "Text is empty" }, { status: 400 });
     }
 
-    const voice = VOICE_MAP[language] || VOICE_MAP.en;
+    const requestedVoice = VOICE_MAP[language] || VOICE_MAP.en;
+    const createAudioStream = async (voice) => {
+      const tts = new MsEdgeTTS();
+      await tts.setMetadata(
+        voice,
+        OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3,
+      );
+      return tts.toStream(cleanText).audioStream;
+    };
 
-    const tts = new MsEdgeTTS();
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+    const collectAudio = async (voice) => {
+      const audioStream = await createAudioStream(voice);
+      const chunks = [];
+      for await (const chunk of audioStream) chunks.push(chunk);
+      return Buffer.concat(chunks);
+    };
 
-    const { audioStream } = tts.toStream(cleanText);
-
-    // Collect chunks from the readable stream
-    const chunks = [];
-    for await (const chunk of audioStream) {
-      chunks.push(chunk);
+    let audioBuffer;
+    try {
+      audioBuffer = await collectAudio(requestedVoice);
+    } catch (voiceError) {
+      if (requestedVoice === FALLBACK_VOICE) throw voiceError;
+      console.warn(
+        `TTS voice ${requestedVoice} failed; retrying with fallback`,
+        voiceError.message,
+      );
+      audioBuffer = await collectAudio(FALLBACK_VOICE);
     }
-
-    const audioBuffer = Buffer.concat(chunks);
 
     if (audioBuffer.length === 0) {
       return Response.json(
         { error: "Failed to generate audio" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -94,7 +116,7 @@ export async function POST(req) {
     console.error("TTS error:", err);
     return Response.json(
       { error: "Text-to-speech generation failed" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

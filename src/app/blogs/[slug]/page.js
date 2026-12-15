@@ -1,9 +1,10 @@
 import { headingFont } from "@/app/fonts";
+import { ArticleEnding } from "@/components/article/ArticleEnding";
 import { BlogCategory } from "@/components/BlogCategory";
 import { TranslatedBlogContent } from "@/components/TranslatedBlogContent";
 import { TranslatedText } from "@/components/TranslatedText";
 import { CustomImage, Icon, Section } from "@/components/ui";
-import { BLOG_QUERY } from "@/constants/sanity-queries";
+import { BLOG_QUERY, RELATED_BLOG_QUERY } from "@/constants/sanity-queries";
 import { formatDate } from "@/utils/helpers";
 import { sanityFetch, urlFor } from "@/utils/sanity";
 
@@ -12,18 +13,39 @@ const PERSON_ID = `${SITE_URL}/about#saroj-bartaula`;
 
 export async function generateMetadata({ params }) {
   const blog = await sanityFetch({ query: BLOG_QUERY, params });
+  const image = blog?.blogImage ? urlFor(blog.blogImage) : undefined;
   return {
     title: blog?.title,
     description: blog?.shortDescription,
     alternates: {
       canonical: `/blogs/${params.slug}`,
     },
+    openGraph: {
+      type: "article",
+      title: blog?.title,
+      description: blog?.shortDescription,
+      url: `${SITE_URL}/blogs/${params.slug}`,
+      publishedTime: blog?.publishedAt,
+      modifiedTime: blog?._updatedAt || blog?.publishedAt,
+      authors: ["Saroj Bartaula"],
+      images: image ? [{ url: image, alt: blog?.title }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: blog?.title,
+      description: blog?.shortDescription,
+      images: image ? [image] : undefined,
+    },
   };
 }
 
 const BlogPage = async ({ params }) => {
-  const blog = await sanityFetch({ query: BLOG_QUERY, params });
+  const [blog, relatedPost] = await Promise.all([
+    sanityFetch({ query: BLOG_QUERY, params }),
+    sanityFetch({ query: RELATED_BLOG_QUERY, params }),
+  ]);
   const canonicalUrl = `${SITE_URL}/blogs/${params.slug}`;
+  const image = blog?.blogImage ? urlFor(blog.blogImage) : undefined;
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -32,7 +54,7 @@ const BlogPage = async ({ params }) => {
     datePublished: blog?.publishedAt,
     dateModified: blog?._updatedAt || blog?.publishedAt,
     mainEntityOfPage: canonicalUrl,
-    image: blog?.blogImage ? urlFor(blog.blogImage) : undefined,
+    image: image ? [image] : undefined,
     author: {
       "@type": "Person",
       "@id": PERSON_ID,
@@ -77,6 +99,7 @@ const BlogPage = async ({ params }) => {
             title={blog?.title}
             showListenButton
           />
+          <ArticleEnding relatedPost={relatedPost} />
         </div>
       </div>
     </Section>

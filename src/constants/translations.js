@@ -1,6 +1,10 @@
 export const translations = {
   en: {
     // Navbar
+    "nav.writing": "Writing",
+    "nav.work": "Work",
+    "nav.about": "About",
+    "nav.contact": "Contact",
     "nav.blogs": "Blogs",
     "nav.shop": "Shop",
     "nav.buyMeACoffee": "Buy Me a Coffee",
@@ -42,7 +46,8 @@ export const translations = {
     "listen.play": "Play",
     "listen.pause": "Pause",
     "listen.stop": "Stop",
-    "listen.unavailable": "Audio not available for this language on your device",
+    "listen.unavailable":
+      "Audio not available for this language on your device",
     "listen.loading": "Preparing audio...",
 
     // Language
@@ -59,6 +64,10 @@ export const translations = {
 
   es: {
     // Navbar
+    "nav.writing": "Escritura",
+    "nav.work": "Trabajo",
+    "nav.about": "Sobre mí",
+    "nav.contact": "Contacto",
     "nav.blogs": "Blog",
     "nav.shop": "Tienda",
     "nav.buyMeACoffee": "Invítame un Café",
@@ -119,6 +128,10 @@ export const translations = {
 
   ne: {
     // Navbar
+    "nav.writing": "लेखन",
+    "nav.work": "काम",
+    "nav.about": "बारे",
+    "nav.contact": "सम्पर्क",
     "nav.blogs": "ब्लग",
     "nav.shop": "पसल",
     "nav.buyMeACoffee": "मलाई कफी किनिदिनुहोस्",
@@ -161,8 +174,7 @@ export const translations = {
     "listen.play": "बजाउनुहोस्",
     "listen.pause": "रोक्नुहोस्",
     "listen.stop": "बन्द गर्नुहोस्",
-    "listen.unavailable":
-      "तपाईंको यन्त्रमा यो भाषाको लागि अडियो उपलब्ध छैन",
+    "listen.unavailable": "तपाईंको यन्त्रमा यो भाषाको लागि अडियो उपलब्ध छैन",
     "listen.loading": "अडियो तयारी गर्दै...",
 
     // Language

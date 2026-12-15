@@ -24,6 +24,7 @@ export const ListenButton = ({ content, translatedText }) => {
   const [duration, setDuration] = useState(0);
   const audioRef = useRef(null);
   const blobUrlRef = useRef(null);
+  const nativeSpeechRef = useRef(null);
   const abortRef = useRef(null);
   const rafRef = useRef(null);
 
@@ -52,6 +53,10 @@ export const ListenButton = ({ content, translatedText }) => {
       audioRef.current.removeAttribute("src");
       audioRef.current = null;
     }
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    nativeSpeechRef.current = null;
     if (blobUrlRef.current) {
       URL.revokeObjectURL(blobUrlRef.current);
       blobUrlRef.current = null;
@@ -110,7 +115,9 @@ export const ListenButton = ({ content, translatedText }) => {
       const audio = new Audio(url);
       audioRef.current = audio;
 
-      audio.addEventListener("loadedmetadata", () => setDuration(audio.duration));
+      audio.addEventListener("loadedmetadata", () =>
+        setDuration(audio.duration),
+      );
       audio.addEventListener("ended", () => {
         if (rafRef.current) cancelAnimationFrame(rafRef.current);
         setStatus("idle");
@@ -128,7 +135,9 @@ export const ListenButton = ({ content, translatedText }) => {
     } catch (err) {
       if (err.name === "AbortError") return;
       console.error("TTS error:", err);
-      setStatus("error");
+      if (!playWithNativeSpeech(text, language, nativeSpeechRef, setStatus)) {
+        setStatus("error");
+      }
     }
   }, [getTextToSpeak, language, trackProgress]);
 
@@ -137,10 +146,16 @@ export const ListenButton = ({ content, translatedText }) => {
       audioRef.current.pause();
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       setStatus("paused");
+    } else if (status === "playing" && nativeSpeechRef.current) {
+      window.speechSynthesis.pause();
+      setStatus("paused");
     } else if (status === "paused" && audioRef.current) {
       audioRef.current.play();
       setStatus("playing");
       trackProgress();
+    } else if (status === "paused" && nativeSpeechRef.current) {
+      window.speechSynthesis.resume();
+      setStatus("playing");
     } else if (status === "idle" || status === "error") {
       fetchAndPlay();
     }
@@ -158,7 +173,8 @@ export const ListenButton = ({ content, translatedText }) => {
   const text = getTextToSpeak();
   const wordCount = text ? text.split(/\s+/).length : 0;
   const readingMinutes = Math.max(1, Math.ceil(wordCount / 150));
-  const isActive = status === "playing" || status === "paused" || status === "loading";
+  const isActive =
+    status === "playing" || status === "paused" || status === "loading";
 
   return (
     <div className="mb-6 overflow-hidden rounded-lg border border-secondary-10 bg-accent1-5">
@@ -240,6 +256,34 @@ export const ListenButton = ({ content, translatedText }) => {
   );
 };
 
+function playWithNativeSpeech(text, language, nativeSpeechRef, setStatus) {
+  if (
+    typeof window === "undefined" ||
+    !window.speechSynthesis ||
+    !window.SpeechSynthesisUtterance
+  ) {
+    return false;
+  }
+
+  const utterance = new window.SpeechSynthesisUtterance(text);
+  utterance.lang =
+    language === "ne" ? "ne-NP" : language === "es" ? "es-ES" : "en-US";
+  utterance.onend = () => {
+    nativeSpeechRef.current = null;
+    setStatus("idle");
+  };
+  utterance.onerror = () => {
+    nativeSpeechRef.current = null;
+    setStatus("error");
+  };
+
+  window.speechSynthesis.cancel();
+  nativeSpeechRef.current = utterance;
+  window.speechSynthesis.speak(utterance);
+  setStatus("playing");
+  return true;
+}
+
 function formatTime(seconds) {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
@@ -296,8 +340,19 @@ function LoadingSpinner() {
       fill="none"
       viewBox="0 0 24 24"
     >
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+      />
     </svg>
   );
 }
